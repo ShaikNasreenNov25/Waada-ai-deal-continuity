@@ -26,9 +26,12 @@ export interface LLM {
   transcribe(audio: Uint8Array, filename: string): Promise<string>;
 }
 
-/** Reads the user's provider settings from .waada/llm.json. */
-export async function createLLM(): Promise<LLM> {
-  const settings = await getLlmSettings();
+const LLM_REQUEST_TIMEOUT_MS = 45_000;
+const TRANSCRIPTION_TIMEOUT_MS = 120_000;
+
+/** Reads the user's provider settings from .waada/llm.json (or user-scoped settings). */
+export async function createLLM(ownerId?: string): Promise<LLM> {
+  const settings = await getLlmSettings(ownerId);
   return {
     async chat({ system, user, temperature }) {
       const models = [settings.model];
@@ -47,6 +50,7 @@ export async function createLLM(): Promise<LLM> {
               prompt: user,
               temperature,
               maxRetries: 0,
+              abortSignal: AbortSignal.timeout(LLM_REQUEST_TIMEOUT_MS),
             }),
           );
           log.info("LLM chat succeeded", { provider: settings.provider, model: modelId });
@@ -77,6 +81,7 @@ export async function createLLM(): Promise<LLM> {
         const result = await generateTranscript({
           model: createTranscriptionModel(settings),
           audio,
+          abortSignal: AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS),
         });
         return result.text;
       } catch (error) {

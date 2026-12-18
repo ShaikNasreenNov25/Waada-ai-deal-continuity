@@ -271,6 +271,19 @@ describe("HindsightMemory errors", () => {
     await memoryWith(fakeApi({ deleteBank })).deleteBank("acme");
     expect(deleteBank).toHaveBeenCalledTimes(2);
   });
+
+  it("times out hanging Hindsight requests and maps them to ExternalServiceError", async () => {
+    const recall = vi.fn<HindsightApi["recall"]>(() => new Promise(() => {}));
+    const mem = new HindsightMemory({
+      api: fakeApi({ recall }),
+      baseUrl: BASE_URL,
+      retryDelayMs: 0,
+      maxRetries: 1,
+      timeoutMs: 10,
+    });
+    await expect(mem.search("acme", "q")).rejects.toThrow(ExternalServiceError);
+    expect(recall).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("createMemory", () => {

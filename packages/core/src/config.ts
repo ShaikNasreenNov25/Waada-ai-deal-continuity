@@ -1,20 +1,33 @@
 // Environment config (AGENTS.md §6.3). Reads `<project root>/.env`; real env vars win. Never throws at import.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { ConfigError, WaadaError } from "./errors.ts";
 
 const DEFAULT_DATA_DIR = ".waada";
 
-/** Nearest folder at or above cwd containing `pnpm-workspace.yaml`; falls back to cwd. */
-export function findProjectRoot(from: string = process.cwd()): string {
-  let dir = resolve(from);
+function walkUpForWorkspace(start: string): string | undefined {
+  let dir = resolve(start);
   for (;;) {
     if (existsSync(join(dir, "pnpm-workspace.yaml"))) return dir;
     const parent = dirname(dir);
-    if (parent === dir) return resolve(from);
+    if (parent === dir) return undefined;
     dir = parent;
   }
+}
+
+/** Nearest folder at or above `from` (or this module's workspace) containing `pnpm-workspace.yaml`; falls back to `from`. */
+export function findProjectRoot(from?: string): string {
+  const start = from ?? process.cwd();
+  const fromCwd = walkUpForWorkspace(start);
+  if (fromCwd) return fromCwd;
+  if (from === undefined) {
+    const fromModule = walkUpForWorkspace(dirname(fileURLToPath(import.meta.url)));
+    if (fromModule) return fromModule;
+  }
+  return resolve(start);
 }
 
 function readDotEnv(root: string): Record<string, string | undefined> {
@@ -27,10 +40,10 @@ function readDotEnv(root: string): Record<string, string | undefined> {
 
 /** Merged env: `.env` values overridden by real environment variables. Empty strings count as unset. */
 function lookup(root: string): (name: string) => string | undefined {
-  const fromFile = readDotEnv(root);
+  const fromFile = process.env.WAADA_TEST_IGNORE_DOTENV === "1" ? {} : readDotEnv(root);
   return (name) => {
     const fromEnv = process.env[name];
-    const value = fromEnv !== undefined && fromEnv.trim() !== "" ? fromEnv : fromFile[name];
+    const value = fromEnv !== undefined ? fromEnv : fromFile[name];
     return value === undefined || value.trim() === "" ? undefined : value.trim();
   };
 }
@@ -88,7 +101,24 @@ export function slugify(name: string): string {
   return slug;
 }
 
-/** "Acme Corp" → "waada-acme-corp" */
-export function bankIdFor(account: string): string {
-  return `waada-${slugify(account)}`;
+const SAFE_OWNER_ID = /^[a-zA-Z0-9_-]{1,128}$/;
+
+/** Prefixes storage paths under `users/<ownerId>/` when scoped to an authenticated user. */
+export function scopedPath(relPath: string, ownerId?: string): string {
+  if (ownerId === undefined) return relPath;
+  if (!SAFE_OWNER_ID.test(ownerId)) {
+    throw new WaadaError("Invalid user scope.");
+  }
+  return `users/${ownerId}/${relPath}`;
+}
+
+/** "Acme Corp" → "waada-acme-corp" (or user-isolated "waada-u<hash>-acme-corp" when ownerId is set). */
+export function bankIdFor(account: string, ownerId?: string): string {
+  const slug = slugify(account);
+  if (ownerId === undefined) return `waada-${slug}`;
+  if (!SAFE_OWNER_ID.test(ownerId)) {
+    throw new WaadaError("Invalid user scope.");
+  }
+  const ownerHash = createHash("sha256").update(ownerId).digest("hex").slice(0, 12);
+  return `waada-u${ownerHash}-${slug}`;
 }

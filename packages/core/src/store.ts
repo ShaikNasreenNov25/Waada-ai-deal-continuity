@@ -15,9 +15,28 @@ interface RedisStoreClient {
 let cachedRedis: RedisStoreClient | undefined;
 let cachedRedisCredentials: string | undefined;
 
+function isHostedWithoutExplicitDisk(): boolean {
+  if (process.env.VERCEL === "1") return true;
+  if (process.env.RENDER !== "true") return false;
+  const configuredDir = process.env.WAADA_DATA_DIR?.trim();
+  return !configuredDir || !isAbsolute(configuredDir);
+}
+
 function redisClient(): RedisStoreClient | undefined {
   const { upstashRedisRestToken: token, upstashRedisRestUrl: url } = getEnv();
-  if (!url || !token) return undefined;
+  if (Boolean(url) !== Boolean(token)) {
+    throw new ConfigError(
+      "Incomplete Upstash Redis configuration: set both UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN.",
+    );
+  }
+  if (!url || !token) {
+    if (isHostedWithoutExplicitDisk()) {
+      throw new ConfigError(
+        "Hosted storage requires Upstash Redis: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (or mount a persistent disk with an absolute WAADA_DATA_DIR).",
+      );
+    }
+    return undefined;
+  }
 
   const credentials = `${url}\u0000${token}`;
   if (cachedRedis && cachedRedisCredentials === credentials) return cachedRedis;
@@ -59,7 +78,7 @@ function resolveInDataDir(relPath: string): string {
 }
 
 export async function readJson<T>(relPath: string, schema: z.ZodType<T>, fallback: T): Promise<T> {
-  const file = resolveInDataDir(relPath);
+  assertSafeRelPath(relPath);
   const redis = redisClient();
   if (redis) {
     let data: unknown;
@@ -77,6 +96,7 @@ export async function readJson<T>(relPath: string, schema: z.ZodType<T>, fallbac
     }
     return parsed.data;
   }
+  const file = resolveInDataDir(relPath);
   let raw: string;
   try {
     raw = await readFile(file, "utf8");
@@ -118,7 +138,7 @@ async function renameWithRetry(from: string, to: string): Promise<void> {
 }
 
 export async function writeJson<T>(relPath: string, value: T): Promise<void> {
-  const file = resolveInDataDir(relPath);
+  assertSafeRelPath(relPath);
   if (JSON.stringify(value) === undefined) {
     throw new WaadaError(`Refusing to write empty data to ${relPath}.`);
   }
@@ -131,6 +151,7 @@ export async function writeJson<T>(relPath: string, value: T): Promise<void> {
       throw new ConfigError(`Could not save data in Redis for ${relPath}.`, { cause: err });
     }
   }
+  const file = resolveInDataDir(relPath);
   const tmp = `${file}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
   try {
     await mkdir(dirname(file), { recursive: true });

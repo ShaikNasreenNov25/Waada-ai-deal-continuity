@@ -85,6 +85,8 @@ function cappedAttemptReasons(reasons: string[]): string {
   return reasons.join("; ").slice(0, 300);
 }
 
+const LLM_EXTRACT_TIMEOUT_MS = 45_000;
+
 async function extractWithModel<T>(
   settings: LlmSettings,
   args: ExtractArgs<T>,
@@ -104,6 +106,7 @@ async function extractWithModel<T>(
         prompt,
         temperature: args.temperature,
         maxRetries: 0,
+        abortSignal: AbortSignal.timeout(LLM_EXTRACT_TIMEOUT_MS),
       }),
     );
   const textCall = (prompt: string) =>
@@ -114,6 +117,7 @@ async function extractWithModel<T>(
         prompt,
         temperature: args.temperature,
         maxRetries: 0,
+        abortSignal: AbortSignal.timeout(LLM_EXTRACT_TIMEOUT_MS),
       }),
     );
   let validationDetail = "The response did not match the requested schema.";

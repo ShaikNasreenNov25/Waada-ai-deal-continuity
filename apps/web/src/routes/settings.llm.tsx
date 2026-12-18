@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { requireAuthBeforeLoad } from "../lib/auth-guard";
 import { getSettings, saveSettings, testSettings } from "../lib/server";
 
 export const Route = createFileRoute("/settings/llm")({
   head: () => ({ meta: [{ title: "Settings — Waada" }] }),
+  beforeLoad: ({ location }) => requireAuthBeforeLoad({ location }),
   loader: () => getSettings(),
   component: Settings,
 });

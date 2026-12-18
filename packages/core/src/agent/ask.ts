@@ -8,8 +8,8 @@ import type { AgentDeps } from "./index.ts";
 import { ASK_SYSTEM, askUser } from "./prompts.ts";
 
 export async function ask(account: string, question: string, deps?: AgentDeps): Promise<AnswerT> {
-  const memory = deps?.memory ?? createMemory();
-  const llm = deps?.llm ?? (await createLLM());
+  const memory = deps?.memory ?? createMemory(deps?.ownerId);
+  const llm = deps?.llm ?? (await createLLM(deps?.ownerId));
   const hits = await memory.search(account, question, { budget: "high" });
   if (hits.length === 0) {
     return Answer.parse({

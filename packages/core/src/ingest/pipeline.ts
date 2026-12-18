@@ -1,6 +1,7 @@
 // Ingest pipeline (M03): stores new Interactions in memory exactly once.
 // Dedupe state lives in `.waada/manifest.json`, keyed by account.
 import { z } from "zod";
+import { scopedPath } from "../config.ts";
 import { WaadaError } from "../errors.ts";
 import { createLogger } from "../log.ts";
 import type { Memory } from "../memory/index.ts";
@@ -20,7 +21,10 @@ export type Manifest = z.infer<typeof Manifest>;
 let ingestQueue: Promise<unknown> = Promise.resolve();
 
 /** Stores new interactions in memory; skips ones already ingested (dedupe via .waada/manifest.json). */
-export function ingest(items: InteractionT[], deps?: { memory?: Memory }): Promise<IngestReport> {
+export function ingest(
+  items: InteractionT[],
+  deps?: { memory?: Memory; ownerId?: string },
+): Promise<IngestReport> {
   const run = ingestQueue.then(() => ingestOnce(items, deps));
   ingestQueue = run.catch(() => {});
   return run;
@@ -28,7 +32,7 @@ export function ingest(items: InteractionT[], deps?: { memory?: Memory }): Promi
 
 async function ingestOnce(
   items: InteractionT[],
-  deps?: { memory?: Memory },
+  deps?: { memory?: Memory; ownerId?: string },
 ): Promise<IngestReport> {
   const errors: string[] = [];
   const valid: InteractionT[] = [];
@@ -49,7 +53,8 @@ async function ingestOnce(
   }
   valid.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
-  const manifest = await readJson(MANIFEST_FILE, Manifest, {});
+  const manifestFile = scopedPath(MANIFEST_FILE, deps?.ownerId);
+  const manifest = await readJson(manifestFile, Manifest, {});
   const seen = new Map<string, Set<string>>(
     Object.entries(manifest).map(([account, ids]) => [account, new Set(ids)]),
   );
@@ -59,10 +64,10 @@ async function ingestOnce(
   if (memory === undefined) {
     if (!valid.some(isNew)) {
       // Already in memory: still save them, so baselines see a re-import (P-006).
-      await persistInteractions(valid, { replace: false });
+      await persistInteractions(valid, { replace: false, ownerId: deps?.ownerId });
       return { added: 0, skipped: valid.length, errors };
     }
-    memory = createMemory();
+    memory = createMemory(deps?.ownerId);
   }
 
   let added = 0;
@@ -96,8 +101,8 @@ async function ingestOnce(
     ids.add(item.sourceId);
     manifest[item.account] = [...ids];
     try {
-      await writeJson(MANIFEST_FILE, manifest);
-      await persistInteractions([item], { replace: true });
+      await writeJson(manifestFile, manifest);
+      await persistInteractions([item], { replace: true, ownerId: deps?.ownerId });
     } catch (err) {
       errors.push(
         `${item.sourceId}: ${err instanceof WaadaError ? err.message : "stored in memory but local records could not be saved."}`,
@@ -109,7 +114,7 @@ async function ingestOnce(
     log.debug("ingested interaction", { account: item.account, sourceId: item.sourceId });
   }
   try {
-    await persistInteractions(alreadyStored, { replace: false });
+    await persistInteractions(alreadyStored, { replace: false, ownerId: deps?.ownerId });
   } catch (err) {
     errors.push(
       err instanceof WaadaError ? err.message : "Local records could not be saved. Try again.",
@@ -125,17 +130,18 @@ async function ingestOnce(
  */
 async function persistInteractions(
   items: InteractionT[],
-  opts: { replace: boolean },
+  opts: { replace: boolean; ownerId?: string },
 ): Promise<void> {
   const byAccount = new Map<string, InteractionT[]>();
   for (const item of items)
     byAccount.set(item.account, [...(byAccount.get(item.account) ?? []), item]);
   for (const [account, newItems] of byAccount) {
-    const existing = await readJson(`interactions/${account}.json`, StoredInteractions, []);
+    const file = scopedPath(`interactions/${account}.json`, opts.ownerId);
+    const existing = await readJson(file, StoredInteractions, []);
     const merged = new Map(existing.map((item) => [item.sourceId, item]));
     for (const item of newItems) {
       if (opts.replace || !merged.has(item.sourceId)) merged.set(item.sourceId, item);
     }
-    await writeJson(`interactions/${account}.json`, [...merged.values()]);
+    await writeJson(file, [...merged.values()]);
   }
 }

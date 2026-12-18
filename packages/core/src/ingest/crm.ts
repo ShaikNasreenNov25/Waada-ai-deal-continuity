@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { scopedPath } from "../config.ts";
 import { WaadaError } from "../errors.ts";
 import type { FileInput } from "../models.ts";
 import { writeJson } from "../store.ts";
@@ -7,7 +8,11 @@ const CrmField = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 export const CrmRecord = z.record(z.string(), CrmField);
 
 /** Saves the flat field record supplied as `crm.json` alongside imported interactions. */
-export async function saveCrmRecord(account: string, file: FileInput): Promise<void> {
+export async function saveCrmRecord(
+  account: string,
+  file: FileInput,
+  ownerId?: string,
+): Promise<void> {
   let raw: unknown;
   try {
     raw = JSON.parse(new TextDecoder().decode(file.data));
@@ -18,5 +23,5 @@ export async function saveCrmRecord(account: string, file: FileInput): Promise<v
   if (!parsed.success) {
     throw new WaadaError("crm.json must be a flat JSON object of fields.");
   }
-  await writeJson(`crm/${account}.json`, parsed.data);
+  await writeJson(scopedPath(`crm/${account}.json`, ownerId), parsed.data);
 }

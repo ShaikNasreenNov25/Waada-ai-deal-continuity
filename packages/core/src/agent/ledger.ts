@@ -127,8 +127,8 @@ export async function commitmentLedger(
   deps?: AgentDeps,
   now?: string | number | Date,
 ): Promise<CommitmentT[]> {
-  const memory = deps?.memory ?? createMemory();
-  const llm = deps?.llm ?? (await createLLM());
+  const memory = deps?.memory ?? createMemory(deps?.ownerId);
+  const llm = deps?.llm ?? (await createLLM(deps?.ownerId));
   const recalls = await Promise.all(
     LEDGER_QUERIES.map((query) => memory.search(account, query, { budget: "high" })),
   );

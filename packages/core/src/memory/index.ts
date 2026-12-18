@@ -18,7 +18,7 @@ export interface Memory {
 }
 
 /** Hindsight Cloud or local Docker: only HINDSIGHT_BASE_URL / HINDSIGHT_API_KEY differ. */
-export function createMemory(): Memory {
+export function createMemory(ownerId?: string): Memory {
   const { hindsightBaseUrl, hindsightApiKey } = getEnv();
   if (!hindsightBaseUrl) {
     throw new ConfigError(
@@ -30,5 +30,5 @@ export function createMemory(): Memory {
     ...(hindsightApiKey ? { apiKey: hindsightApiKey } : {}), // local Docker may run without auth
     maxAttempts: 1, // HindsightMemory owns the retry policy
   });
-  return new HindsightMemory({ api: client, baseUrl: hindsightBaseUrl });
+  return new HindsightMemory({ api: client, baseUrl: hindsightBaseUrl, ownerId });
 }

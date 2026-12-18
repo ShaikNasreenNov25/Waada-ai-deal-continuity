@@ -7,6 +7,8 @@ export type AgentDeps = {
   llm?: LLM;
   /** Test seam / HubSpot override for the CRM baseline (M08c). */
   crmFields?: (account: string) => Promise<Record<string, string>>;
+  /** Optional tenant/user scope for per-user storage and memory isolation. */
+  ownerId?: string;
 };
 
 export { ask } from "./ask.ts";

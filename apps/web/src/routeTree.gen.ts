@@ -12,7 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as IntegrationsRouteImport } from './routes/integrations'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as PipelineRouteImport } from './routes/pipeline'
+import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AccountsSlugRouteImport } from './routes/accounts.$slug'
 import { Route as SettingsLlmRouteImport } from './routes/settings.llm'
 import { Route as AccountsSlugIndexRouteImport } from './routes/accounts.$slug.index'
@@ -36,9 +38,19 @@ const IntegrationsRoute = IntegrationsRouteImport.update({
   path: '/integrations',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PipelineRoute = PipelineRouteImport.update({
   id: '/pipeline',
   path: '/pipeline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RegisterRoute = RegisterRouteImport.update({
+  id: '/register',
+  path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountsSlugRoute = AccountsSlugRouteImport.update({
@@ -81,7 +93,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/integrations': typeof IntegrationsRoute
+  '/login': typeof LoginRoute
   '/pipeline': typeof PipelineRoute
+  '/register': typeof RegisterRoute
   '/accounts/$slug': typeof AccountsSlugRouteWithChildren
   '/settings/llm': typeof SettingsLlmRoute
   '/accounts/$slug/ask': typeof AccountsSlugAskRoute
@@ -94,7 +108,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/integrations': typeof IntegrationsRoute
+  '/login': typeof LoginRoute
   '/pipeline': typeof PipelineRoute
+  '/register': typeof RegisterRoute
   '/settings/llm': typeof SettingsLlmRoute
   '/accounts/$slug/ask': typeof AccountsSlugAskRoute
   '/accounts/$slug/commitments': typeof AccountsSlugCommitmentsRoute
@@ -107,7 +123,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/app': typeof AppRoute
   '/integrations': typeof IntegrationsRoute
+  '/login': typeof LoginRoute
   '/pipeline': typeof PipelineRoute
+  '/register': typeof RegisterRoute
   '/accounts/$slug': typeof AccountsSlugRouteWithChildren
   '/settings/llm': typeof SettingsLlmRoute
   '/accounts/$slug/ask': typeof AccountsSlugAskRoute
@@ -122,7 +140,9 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/integrations'
+    | '/login'
     | '/pipeline'
+    | '/register'
     | '/accounts/$slug'
     | '/settings/llm'
     | '/accounts/$slug/ask'
@@ -135,7 +155,9 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/integrations'
+    | '/login'
     | '/pipeline'
+    | '/register'
     | '/settings/llm'
     | '/accounts/$slug/ask'
     | '/accounts/$slug/commitments'
@@ -147,7 +169,9 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/integrations'
+    | '/login'
     | '/pipeline'
+    | '/register'
     | '/accounts/$slug'
     | '/settings/llm'
     | '/accounts/$slug/ask'
@@ -161,7 +185,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRoute: typeof AppRoute
   IntegrationsRoute: typeof IntegrationsRoute
+  LoginRoute: typeof LoginRoute
   PipelineRoute: typeof PipelineRoute
+  RegisterRoute: typeof RegisterRoute
   AccountsSlugRoute: typeof AccountsSlugRouteWithChildren
   SettingsLlmRoute: typeof SettingsLlmRoute
 }
@@ -189,11 +215,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IntegrationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pipeline': {
       id: '/pipeline'
       path: '/pipeline'
       fullPath: '/pipeline'
       preLoaderRoute: typeof PipelineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/register': {
+      id: '/register'
+      path: '/register'
+      fullPath: '/register'
+      preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accounts/$slug': {
@@ -272,7 +312,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRoute: AppRoute,
   IntegrationsRoute: IntegrationsRoute,
+  LoginRoute: LoginRoute,
   PipelineRoute: PipelineRoute,
+  RegisterRoute: RegisterRoute,
   AccountsSlugRoute: AccountsSlugRouteWithChildren,
   SettingsLlmRoute: SettingsLlmRoute,
 }

@@ -89,6 +89,8 @@ export class HindsightMemory implements Memory {
   readonly #baseUrl: string;
   readonly #retryDelayMs: number;
   readonly #maxRetries: number;
+  readonly #timeoutMs: number;
+  readonly #ownerId?: string;
   readonly #sleep: (ms: number) => Promise<void>;
   readonly #knownBanks = new Set<string>();
 
@@ -98,6 +100,10 @@ export class HindsightMemory implements Memory {
     retryDelayMs?: number;
     /** How many times a transient failure is retried (default 2). */
     maxRetries?: number;
+    /** Per-attempt timeout in milliseconds (default 60_000). */
+    timeoutMs?: number;
+    /** Optional tenant/user scope so bank IDs are isolated per user. */
+    ownerId?: string;
     /** Wait between retries; injectable so tests don't sleep. */
     sleep?: (ms: number) => Promise<void>;
   }) {
@@ -105,11 +111,13 @@ export class HindsightMemory implements Memory {
     this.#baseUrl = options.baseUrl;
     this.#retryDelayMs = options.retryDelayMs ?? 500;
     this.#maxRetries = options.maxRetries ?? 2;
+    this.#timeoutMs = options.timeoutMs ?? 60_000;
+    this.#ownerId = options.ownerId;
     this.#sleep = options.sleep ?? defaultSleep;
   }
 
   async ensureBank(account: string): Promise<string> {
-    const bankId = bankIdFor(account);
+    const bankId = bankIdFor(account, this.#ownerId);
     if (this.#knownBanks.has(bankId)) return bankId;
     // createBank is create-or-update (PUT), so calling it for an existing bank is harmless.
     await this.#call("createBank", () =>
@@ -148,7 +156,7 @@ export class HindsightMemory implements Memory {
     // Recall on a bank that doesn't exist yet (nothing ingested) is a 404: that means no hits.
     const response = await this.#call("recall", () =>
       this.#api
-        .recall(bankIdFor(account), query, { budget: opts?.budget ?? "mid" })
+        .recall(bankIdFor(account, this.#ownerId), query, { budget: opts?.budget ?? "mid" })
         .catch((err: unknown) => {
           if (statusOf(err) === 404) return { results: [] };
           throw err;
@@ -167,15 +175,34 @@ export class HindsightMemory implements Memory {
 
   async reflect(account: string, query: string): Promise<string> {
     const response = await this.#call("reflect", () =>
-      this.#api.reflect(bankIdFor(account), query),
+      this.#api.reflect(bankIdFor(account, this.#ownerId), query),
     );
     return response.text;
   }
 
   async deleteBank(account: string): Promise<void> {
-    const bankId = bankIdFor(account);
+    const bankId = bankIdFor(account, this.#ownerId);
     await this.#call("deleteBank", () => this.#api.deleteBank(bankId));
     this.#knownBanks.delete(bankId);
+  }
+
+  async #withTimeout<T>(op: string, fn: () => Promise<T>): Promise<T> {
+    if (this.#timeoutMs <= 0) return fn();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        fn(),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => {
+            const err = new Error(`Hindsight ${op} timed out after ${this.#timeoutMs} ms.`);
+            err.name = "TimeoutError";
+            reject(err);
+          }, this.#timeoutMs);
+        }),
+      ]);
+    } finally {
+      if (timer !== undefined) clearTimeout(timer);
+    }
   }
 
   /**
@@ -186,7 +213,7 @@ export class HindsightMemory implements Memory {
   async #call<T>(op: string, fn: () => Promise<T>): Promise<T> {
     for (let attempt = 0; ; attempt++) {
       try {
-        return await fn();
+        return await this.#withTimeout(op, fn);
       } catch (err) {
         if (err instanceof WaadaError || !isRetryable(err) || attempt >= this.#maxRetries) {
           throw this.#friendly(op, err);

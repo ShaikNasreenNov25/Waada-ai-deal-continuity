@@ -11,3 +11,7 @@ export class WaadaError extends Error {
 export class ConfigError extends WaadaError {}
 
 export class ExternalServiceError extends WaadaError {}
+
+export class AuthenticationError extends WaadaError {}
+
+export class AuthorizationError extends WaadaError {}

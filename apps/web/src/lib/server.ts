@@ -1,211 +1,144 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { fakeAnswer, fakeBrief, fakeCompare } from "./fake-agent";
+import {
+  AccountInput,
+  AccountSlug,
+  AskInput,
+  ImportInput,
+  IntegrationInput,
+  IntegrationName,
+  LoginInput,
+  RegisterInput,
+  SettingsInput,
+} from "./server-handlers";
 
-const AccountInput = z.object({ name: z.string().trim().min(1, "Account name is required.") });
-const AccountSlug = z.object({ account: z.string().min(1) });
-const AskInput = AccountSlug.extend({ question: z.string().min(1) });
-const SettingsInput = z.object({
-  model: z.string().trim().min(1, "Model is required."),
-  fallbackModel: z.string().trim(),
-  apiKey: z.string(),
+export const getAuthContext = createServerFn({ method: "GET" }).handler(async () => {
+  const { handleGetAuthContext } = await import("./server-handlers");
+  return handleGetAuthContext();
 });
-const ImportInput = AccountSlug.extend({
-  files: z.array(z.object({ name: z.string(), data: z.instanceof(Uint8Array) })),
-});
-const IntegrationName = z.enum(["gmail", "slack", "hubspot", "meet", "mcp"]);
-const IntegrationInput = z.object({
-  name: IntegrationName,
-  label: z.string().min(1).max(120),
-});
-const IntegrationRecord = z.object({
-  connected: z.boolean(),
-  connectedAt: z.string().datetime().optional(),
-  label: z.string().optional(),
-});
-const Integrations = z.partialRecord(IntegrationName, IntegrationRecord);
-const fakeCore = () => process.env.WAADA_FAKE_CORE === "1";
 
-async function invoke<T>(run: (core: typeof import("@waada/core")) => Promise<T>): Promise<T> {
-  try {
-    return await run(await import("@waada/core"));
-  } catch (error) {
-    return safe(error);
-  }
-}
-async function safe(error: unknown): Promise<never> {
-  const { WaadaError } = await import("@waada/core");
-  if (error instanceof WaadaError) throw new Error(error.message);
-  throw new Error("Something went wrong. Check the server log.");
-}
+export const getSession = createServerFn({ method: "GET" }).handler(async () => {
+  const { handleGetSession } = await import("./server-handlers");
+  return handleGetSession();
+});
+
+export const register = createServerFn({ method: "POST" })
+  .validator(RegisterInput)
+  .handler(async ({ data }) => {
+    const { handleRegister } = await import("./server-handlers");
+    return handleRegister(data);
+  });
+
+export const login = createServerFn({ method: "POST" })
+  .validator(LoginInput)
+  .handler(async ({ data }) => {
+    const { handleLogin } = await import("./server-handlers");
+    return handleLogin(data);
+  });
+
+export const logout = createServerFn({ method: "POST" }).handler(async () => {
+  const { handleLogout } = await import("./server-handlers");
+  return handleLogout();
+});
 
 export const getAccounts = createServerFn({ method: "GET" }).handler(async () => {
-  return invoke(({ listAccounts }) => listAccounts());
+  const { handleGetAccounts } = await import("./server-handlers");
+  return handleGetAccounts();
 });
+
 export const createAccount = createServerFn({ method: "POST" })
   .validator(AccountInput)
   .handler(async ({ data }) => {
-    return invoke(async ({ listAccounts, slugify, upsertAccount, WaadaError }) => {
-      const slug = slugify(data.name);
-      const existing = (await listAccounts()).find((account) => account.slug === slug);
-      if (existing) {
-        throw new WaadaError(
-          `An account named "${existing.name}" already exists. Open it from the account list.`,
-        );
-      }
-      return upsertAccount(data);
-    });
+    const { handleCreateAccount } = await import("./server-handlers");
+    return handleCreateAccount(data);
   });
+
 export const getBrief = createServerFn({ method: "GET" })
   .validator(AccountSlug)
   .handler(async ({ data }) => {
-    return fakeCore() ? fakeBrief(data.account) : invoke(({ brief }) => brief(data.account));
+    const { handleGetBrief } = await import("./server-handlers");
+    return handleGetBrief(data);
   });
+
 export const getAnswer = createServerFn({ method: "POST" })
   .validator(AskInput)
   .handler(async ({ data }) => {
-    return fakeCore()
-      ? fakeAnswer(data.account, data.question)
-      : invoke(({ ask }) => ask(data.account, data.question));
+    const { handleGetAnswer } = await import("./server-handlers");
+    return handleGetAnswer(data);
   });
+
 export const getCompare = createServerFn({ method: "GET" })
   .validator(AccountSlug)
   .handler(async ({ data }) => {
-    return fakeCore() ? fakeCompare() : invoke(({ compare }) => compare(data.account));
+    const { handleGetCompare } = await import("./server-handlers");
+    return handleGetCompare(data);
   });
+
 export const getSettings = createServerFn({ method: "GET" }).handler(async () => {
-  return invoke(async ({ getEnv, getLlmSettings, redactedSettings }) => {
-    const settings = await getLlmSettings();
-    const value = redactedSettings(settings);
-    const groqKeySource = settings.credentials.groq
-      ? "settings"
-      : getEnv().groqApiKey
-        ? "env"
-        : "none";
-    return {
-      model: value.model,
-      fallbackModel: value.fallbackModel ?? "",
-      groqConfigured: Boolean(value.credentials.groq || getEnv().groqApiKey),
-      groqKeySource,
-    };
-  });
+  const { handleGetSettings } = await import("./server-handlers");
+  return handleGetSettings();
 });
+
 export const saveSettings = createServerFn({ method: "POST" })
   .validator(SettingsInput)
   .handler(async ({ data }) => {
-    return invoke(async ({ getLlmSettings, saveLlmSettings }) => {
-      const current = await getLlmSettings();
-      const credentials = { ...current.credentials };
-      if (data.apiKey.trim()) credentials.groq = { apiKey: data.apiKey.trim() };
-      await saveLlmSettings({
-        ...current,
-        provider: "groq",
-        model: data.model,
-        fallbackModel: data.fallbackModel || undefined,
-        credentials,
-      });
-      return { ok: true };
-    });
+    const { handleSaveSettings } = await import("./server-handlers");
+    return handleSaveSettings(data);
   });
+
 export const testSettings = createServerFn({ method: "POST" }).handler(async () => {
-  return invoke(async ({ createLLM }) => {
-    const llm = await createLLM();
-    return { text: await llm.chat({ system: "Reply with OK.", user: "Test connection." }) };
-  });
+  const { handleTestSettings } = await import("./server-handlers");
+  return handleTestSettings();
 });
+
 export const previewImport = createServerFn({ method: "POST" })
   .validator(ImportInput)
   .handler(async ({ data }) => {
-    return invoke(async ({ createLLM, parseFiles }) =>
-      parseFiles(data.files, data.account, { llm: await createLLM() }),
-    );
+    const { handlePreviewImport } = await import("./server-handlers");
+    return handlePreviewImport(data);
   });
+
 export const runImport = createServerFn({ method: "POST" })
   .validator(ImportInput)
   .handler(async ({ data }) => {
-    return invoke(async ({ createLLM, ingest, parseFiles, saveCrmRecord }) => {
-      const crmFiles = data.files.filter(
-        (file) => file.name.replace(/\\/g, "/").split("/").pop()?.toLowerCase() === "crm.json",
-      );
-      for (const file of crmFiles) await saveCrmRecord(data.account, file);
-      const parsed = await parseFiles(data.files, data.account, { llm: await createLLM() });
-      return { parsed, report: await ingest(parsed.interactions), crmSaved: crmFiles.length > 0 };
-    });
+    const { handleRunImport } = await import("./server-handlers");
+    return handleRunImport(data);
   });
 
-export const getAppMode = createServerFn({ method: "GET" }).handler(() => ({
-  fakeCore: fakeCore(),
-}));
+export const getAppMode = createServerFn({ method: "GET" }).handler(async () => {
+  const { handleGetAppMode } = await import("./server-handlers");
+  return handleGetAppMode();
+});
 
 export const getIntegrations = createServerFn({ method: "GET" }).handler(async () => {
-  return invoke(async ({ getEnv, getLlmSettings, readJson }) => {
-    const [saved, settings] = await Promise.all([
-      readJson("integrations.json", Integrations, {}),
-      getLlmSettings(),
-    ]);
-    return {
-      saved,
-      hindsightConfigured: Boolean(getEnv().hindsightBaseUrl),
-      groqConfigured: Boolean(settings.credentials.groq || getEnv().groqApiKey),
-    };
-  });
+  const { handleGetIntegrations } = await import("./server-handlers");
+  return handleGetIntegrations();
 });
 
 export const connectIntegration = createServerFn({ method: "POST" })
   .validator(IntegrationInput)
   .handler(async ({ data }) => {
-    return invoke(async ({ readJson, writeJson }) => {
-      const saved = await readJson("integrations.json", Integrations, {});
-      const next = {
-        ...saved,
-        [data.name]: { connected: true, connectedAt: new Date().toISOString(), label: data.label },
-      };
-      await writeJson("integrations.json", next);
-      return next;
-    });
+    const { handleConnectIntegration } = await import("./server-handlers");
+    return handleConnectIntegration(data);
   });
 
 export const disconnectIntegration = createServerFn({ method: "POST" })
   .validator(z.object({ name: IntegrationName }))
   .handler(async ({ data }) => {
-    return invoke(async ({ readJson, writeJson }) => {
-      const saved = await readJson("integrations.json", Integrations, {});
-      const next = { ...saved, [data.name]: { connected: false } };
-      await writeJson("integrations.json", next);
-      return next;
-    });
+    const { handleDisconnectIntegration } = await import("./server-handlers");
+    return handleDisconnectIntegration(data);
   });
 
 export const getPipelineStats = createServerFn({ method: "GET" })
   .validator(AccountSlug)
   .handler(async ({ data }) => {
-    return invoke(async ({ Interaction, readJson }) => {
-      const interactions = await readJson(
-        `interactions/${data.account}.json`,
-        z.array(Interaction),
-        [],
-      );
-      const latestInteraction = interactions.reduce<string | undefined>(
-        (latest, item) => (!latest || item.date > latest ? item.date : latest),
-        undefined,
-      );
-      return {
-        interactions: interactions.length,
-        latestInteraction,
-        sources: Object.fromEntries(
-          ["email", "slack", "call", "meeting", "note"].map((type) => [
-            type,
-            interactions.filter((item) => item.type === type).length,
-          ]),
-        ),
-      };
-    });
+    const { handleGetPipelineStats } = await import("./server-handlers");
+    return handleGetPipelineStats(data);
   });
 
 export const getImportedInteractions = createServerFn({ method: "GET" })
   .validator(AccountSlug)
   .handler(async ({ data }) => {
-    return invoke(async ({ Interaction, readJson }) =>
-      readJson(`interactions/${data.account}.json`, z.array(Interaction), []),
-    );
+    const { handleGetImportedInteractions } = await import("./server-handlers");
+    return handleGetImportedInteractions(data);
   });

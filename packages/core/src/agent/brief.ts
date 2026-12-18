@@ -39,8 +39,8 @@ function truncateNewestFirst(text: string, budget: number): string {
 }
 
 export async function brief(account: string, deps?: AgentDeps): Promise<BriefT> {
-  const memory = deps?.memory ?? createMemory();
-  const llm = deps?.llm ?? (await createLLM());
+  const memory = deps?.memory ?? createMemory(deps?.ownerId);
+  const llm = deps?.llm ?? (await createLLM(deps?.ownerId));
   // Sequential LLM requests: ledger extract, then landmines extract. Each
   // request alone fits the per-request budget; running them back-to-back keeps
   // the rolling per-minute window drainable via 429 retry-after waits.

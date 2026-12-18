@@ -1,11 +1,13 @@
 import { ArrowRight, Brain, Plus } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { requireAuthBeforeLoad } from "../lib/auth-guard";
 import { formatDate } from "../lib/format";
 import { createAccount, getAccounts, getPipelineStats } from "../lib/server";
 
 export const Route = createFileRoute("/app")({
   head: () => ({ meta: [{ title: "Accounts — Waada" }] }),
+  beforeLoad: ({ location }) => requireAuthBeforeLoad({ location }),
   loader: async () => {
     const accounts = await getAccounts();
     return {

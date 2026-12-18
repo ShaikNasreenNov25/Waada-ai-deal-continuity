@@ -19,8 +19,8 @@ const LANDMINE_QUERIES = [
 ];
 
 export async function landmines(account: string, deps?: AgentDeps): Promise<LandmineT[]> {
-  const memory = deps?.memory ?? createMemory();
-  const llm = deps?.llm ?? (await createLLM());
+  const memory = deps?.memory ?? createMemory(deps?.ownerId);
+  const llm = deps?.llm ?? (await createLLM(deps?.ownerId));
   const recalls = await Promise.all(
     LANDMINE_QUERIES.map((query) => memory.search(account, query, { budget: "high" })),
   );

@@ -1,6 +1,7 @@
 // @waada/core public API (AGENTS.md §6). Test fakes: import from "@waada/core/testing".
 export * from "./accounts.ts";
 export * from "./agent/index.ts";
+export * from "./auth.ts";
 export * from "./config.ts";
 export * from "./connectors/index.ts";
 export * from "./errors.ts";

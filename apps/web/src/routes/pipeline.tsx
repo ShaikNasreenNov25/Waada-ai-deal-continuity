@@ -1,11 +1,13 @@
 import { Archive, Brain, FileArrowUp, MagicWand, MonitorPlay } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
+import { requireAuthBeforeLoad } from "../lib/auth-guard";
 import { formatDate } from "../lib/format";
 import { getAccounts, getPipelineStats } from "../lib/server";
 
 export const Route = createFileRoute("/pipeline")({
   head: () => ({ meta: [{ title: "Pipeline — Waada" }] }),
+  beforeLoad: ({ location }) => requireAuthBeforeLoad({ location }),
   validateSearch: z.object({ account: z.string().optional() }),
   loaderDeps: ({ search }) => ({ account: search.account }),
   loader: async ({ deps }) => {

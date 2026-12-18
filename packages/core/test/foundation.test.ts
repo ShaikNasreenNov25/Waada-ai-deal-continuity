@@ -195,6 +195,21 @@ describe("config", () => {
     expect(getEnv().groqApiKey).toBeUndefined();
   });
 
+  it("findProjectRoot resolves the workspace root even when cwd is outside the repo", async () => {
+    const outside = await mkdtemp(join(tmpdir(), "waada-outside-cwd-"));
+    const originalCwd = process.cwd();
+    const expectedRoot = findProjectRoot();
+    try {
+      process.chdir(outside);
+      expect(findProjectRoot()).toBe(expectedRoot);
+      vi.stubEnv("WAADA_DATA_DIR", ".waada");
+      expect(getEnv().dataDir).toBe(join(expectedRoot, ".waada"));
+    } finally {
+      process.chdir(originalCwd);
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
   it("does not throw when the project has no .env file", async () => {
     const root = await mkdtemp(join(tmpdir(), "waada-no-dotenv-"));
     const originalCwd = process.cwd();
@@ -320,6 +335,43 @@ describe("store", () => {
     vi.stubEnv("KV_REST_API_TOKEN", "test-token");
     await writeJson("accounts.json", [{ slug: "acme" }]);
     expect(redisSet).toHaveBeenCalledWith("waada:accounts.json", [{ slug: "acme" }]);
+  });
+
+  it("throws ConfigError when Upstash Redis credentials are incomplete", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.test");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+    await expect(readJson("accounts.json", Sync, { cursor: "", count: 0 })).rejects.toThrow(
+      ConfigError,
+    );
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "test-token");
+    await expect(writeJson("accounts.json", { cursor: "x", count: 1 })).rejects.toThrow(
+      ConfigError,
+    );
+  });
+
+  it("throws ConfigError on hosted platforms when Redis credentials are missing", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "");
+    vi.stubEnv("VERCEL", "1");
+    await expect(readJson("accounts.json", Sync, { cursor: "", count: 0 })).rejects.toThrow(
+      ConfigError,
+    );
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv("RENDER", "true");
+    vi.stubEnv("WAADA_DATA_DIR", ".waada");
+    await expect(writeJson("accounts.json", { cursor: "x", count: 1 })).rejects.toThrow(
+      ConfigError,
+    );
+  });
+
+  it("persists accounts in Redis without writing local files when hosted", async () => {
+    vi.stubEnv("RENDER", "true");
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.test");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "test-token");
+    const created = await upsertAccount({ name: "Hosted Acme" });
+    expect(await listAccounts()).toEqual([created]);
+    expect(await readdir(dir)).toEqual([]);
   });
 });
 

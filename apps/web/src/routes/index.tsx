@@ -186,6 +186,12 @@ function Landing() {
           </nav>
 
           <div className="nav-right">
+            <Link
+              to="/login"
+              className="hidden text-sm font-medium text-[#a5b3cc] transition hover:text-white md:inline-block"
+            >
+              Sign in
+            </Link>
             <Link to="/app" className="nav-cta">
               Open Dashboard <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
             </Link>
@@ -224,6 +230,13 @@ function Landing() {
               {label}
             </button>
           ))}
+          <Link
+            to="/login"
+            onClick={() => setMenuOpen(false)}
+            className="py-2 text-sm font-medium text-[#a5b3cc] hover:text-white"
+          >
+            Sign in
+          </Link>
           <Link to="/app" onClick={() => setMenuOpen(false)} className="button-primary mt-1 w-full">
             Open Dashboard <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
           </Link>

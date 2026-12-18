@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getEnv } from "../config.ts";
+import { getEnv, scopedPath } from "../config.ts";
 import { WaadaError } from "../errors.ts";
 import { readJson, writeJson } from "../store.ts";
 
@@ -32,16 +32,20 @@ export const DEFAULT_LLM_SETTINGS: LlmSettings = {
   credentials: { ollama: { baseUrl: "http://localhost:11434/v1" } },
 };
 
-export async function getLlmSettings(): Promise<LlmSettings> {
-  return readJson("llm.json", LlmSettings, structuredClone(DEFAULT_LLM_SETTINGS));
+export async function getLlmSettings(ownerId?: string): Promise<LlmSettings> {
+  return readJson(
+    scopedPath("llm.json", ownerId),
+    LlmSettings,
+    structuredClone(DEFAULT_LLM_SETTINGS),
+  );
 }
 
-export async function saveLlmSettings(settings: LlmSettings): Promise<void> {
+export async function saveLlmSettings(settings: LlmSettings, ownerId?: string): Promise<void> {
   if (JSON.stringify(settings).includes("[redacted]")) {
     throw new WaadaError("Refusing to save redacted settings over stored credentials.");
   }
   const parsed = LlmSettings.parse(settings);
-  await writeJson("llm.json", parsed);
+  await writeJson(scopedPath("llm.json", ownerId), parsed);
 }
 
 /** A UI-safe copy: credentials indicate configuration but never expose their values. */

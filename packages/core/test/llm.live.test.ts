@@ -3,10 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { getEnv } from "../src/config.ts";
 import { createLLM } from "../src/llm/index.ts";
 import { saveLlmSettings } from "../src/llm/settings.ts";
 
-const groqApiKey = process.env.GROQ_API_KEY ?? "";
+const groqApiKey = getEnv().groqApiKey ?? "";
 const live = groqApiKey ? describe : describe.skip;
 
 live("Groq live LLM", () => {
@@ -15,6 +16,8 @@ live("Groq live LLM", () => {
   beforeEach(async () => {
     dataDir = await mkdtemp(join(tmpdir(), "waada-llm-live-"));
     process.env.WAADA_DATA_DIR = dataDir;
+    process.env.UPSTASH_REDIS_REST_URL = "";
+    process.env.UPSTASH_REDIS_REST_TOKEN = "";
     await saveLlmSettings({
       provider: "groq",
       model: "openai/gpt-oss-120b",
@@ -24,6 +27,8 @@ live("Groq live LLM", () => {
 
   afterEach(async () => {
     delete process.env.WAADA_DATA_DIR;
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
     await rm(dataDir, { force: true, recursive: true });
   });
 

@@ -5,8 +5,8 @@ import { brief } from "./brief.ts";
 import type { AgentDeps } from "./index.ts";
 
 export async function report(account: string, deps?: AgentDeps): Promise<string> {
-  const memory = deps?.memory ?? createMemory();
-  const llm = deps?.llm ?? (await createLLM());
+  const memory = deps?.memory ?? createMemory(deps?.ownerId);
+  const llm = deps?.llm ?? (await createLLM(deps?.ownerId));
   const result = await brief(account, { memory, llm });
   const patterns = await memory.reflect(
     account,

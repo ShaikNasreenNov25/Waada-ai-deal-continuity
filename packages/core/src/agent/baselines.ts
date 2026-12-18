@@ -2,7 +2,7 @@
 // Both baselines answer the brief prompt WITHOUT Hindsight: baselineCrm sees only
 // CRM fields, baselineSummary sees all raw text. Neither may touch memory.
 import { z } from "zod";
-import { getEnv } from "../config.ts";
+import { getEnv, scopedPath } from "../config.ts";
 import { crmFields as hubspotCrmFields } from "../connectors/hubspot.ts";
 import { WaadaError } from "../errors.ts";
 import { truncateForBudget } from "../llm/budget.ts";
@@ -30,8 +30,8 @@ const CRM_FIELDS = z.record(z.string(), z.unknown());
 export { truncateForBudget };
 
 /** Reads the CRM record uploaded for this account as "key: value" lines. */
-async function readCrmFields(account: string): Promise<string> {
-  const fields = await readJson(`crm/${account}.json`, CRM_FIELDS, {});
+async function readCrmFields(account: string, ownerId?: string): Promise<string> {
+  const fields = await readJson(scopedPath(`crm/${account}.json`, ownerId), CRM_FIELDS, {});
   if (Object.keys(fields).length === 0) {
     throw new WaadaError(
       "No CRM record imported for this account. Add crm.json on the Import page.",
@@ -43,8 +43,12 @@ async function readCrmFields(account: string): Promise<string> {
 }
 
 /** Renders the imported interactions oldest-first without touching Hindsight. */
-async function rawTranscript(account: string): Promise<string> {
-  const interactions = await readJson(`interactions/${account}.json`, Interaction.array(), []);
+async function rawTranscript(account: string, ownerId?: string): Promise<string> {
+  const interactions = await readJson(
+    scopedPath(`interactions/${account}.json`, ownerId),
+    Interaction.array(),
+    [],
+  );
   if (interactions.length === 0) {
     throw new WaadaError("Nothing imported for this account yet.");
   }
@@ -69,7 +73,7 @@ async function rawTranscript(account: string): Promise<string> {
  * hubspot_deal_id (or dealId), live HubSpot fields replace the file (M08c).
  */
 export async function baselineCrm(account: string, deps?: AgentDeps): Promise<string> {
-  const llm = deps?.llm ?? (await createLLM());
+  const llm = deps?.llm ?? (await createLLM(deps?.ownerId));
   if (deps?.crmFields) {
     const live = await deps.crmFields(account);
     const fields = Object.entries(live)
@@ -78,7 +82,7 @@ export async function baselineCrm(account: string, deps?: AgentDeps): Promise<st
     return llm.chat({ system: BRIEF_SYSTEM, user: baselineCrmUser(fields) });
   }
   if (getEnv().hubspotToken) {
-    const record = await readJson(`crm/${account}.json`, CRM_FIELDS, {});
+    const record = await readJson(scopedPath(`crm/${account}.json`, deps?.ownerId), CRM_FIELDS, {});
     const dealId = record.hubspot_deal_id ?? record.dealId ?? record.hubspotDealId;
     if (typeof dealId === "string" && dealId.trim() !== "") {
       const live = await hubspotCrmFields(account, { dealId });
@@ -88,14 +92,14 @@ export async function baselineCrm(account: string, deps?: AgentDeps): Promise<st
       return llm.chat({ system: BRIEF_SYSTEM, user: baselineCrmUser(fields) });
     }
   }
-  const fields = await readCrmFields(account);
+  const fields = await readCrmFields(account, deps?.ownerId);
   return llm.chat({ system: BRIEF_SYSTEM, user: baselineCrmUser(fields) });
 }
 
 /** All raw interaction text, no Hindsight — the summary-only baseline. Never calls memory. */
 export async function baselineSummary(account: string, deps?: AgentDeps): Promise<string> {
-  const llm = deps?.llm ?? (await createLLM());
-  const transcript = await rawTranscript(account);
+  const llm = deps?.llm ?? (await createLLM(deps?.ownerId));
+  const transcript = await rawTranscript(account, deps?.ownerId);
   return llm.chat({ system: BRIEF_SYSTEM, user: baselineSummaryUser(transcript) });
 }
 

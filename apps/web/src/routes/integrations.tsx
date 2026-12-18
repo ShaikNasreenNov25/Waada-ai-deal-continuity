@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { requireAuthBeforeLoad } from "../lib/auth-guard";
 import { connectIntegration, disconnectIntegration, getIntegrations } from "../lib/server";
 
 type Connection = "gmail" | "slack" | "hubspot" | "meet" | "mcp";
@@ -75,6 +76,7 @@ const connectorCards: Array<{
 
 export const Route = createFileRoute("/integrations")({
   head: () => ({ meta: [{ title: "Integrations — Waada" }] }),
+  beforeLoad: ({ location }) => requireAuthBeforeLoad({ location }),
   loader: () => getIntegrations(),
   component: Integrations,
   errorComponent: ({ error }) => <ErrorPanel error={error} />,
