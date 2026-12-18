@@ -1,6 +1,4 @@
-
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "tanstack-start",
-  "outputDirectory": "apps/web/.vercel/output"
+  "framework": "tanstack-start"
 }
