@@ -1,4 +1,3 @@
-
 import {
   Brain,
   Code,
@@ -11,11 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  connectIntegration,
-  disconnectIntegration,
-  getIntegrations,
-} from "../lib/server";
+import { connectIntegration, disconnectIntegration, getIntegrations } from "../lib/server";
 
 type Connection = "gmail" | "slack" | "hubspot" | "meet" | "mcp";
 
@@ -87,13 +82,8 @@ export const Route = createFileRoute("/integrations")({
 
 function ErrorPanel({ error }: { error: unknown }) {
   return (
-    <p
-      role="alert"
-      className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-400"
-    >
-      {error instanceof Error
-        ? error.message
-        : "Something went wrong. Check the server log."}
+    <p role="alert" className="alert-error text-sm">
+      {error instanceof Error ? error.message : "Something went wrong. Check the server log."}
     </p>
   );
 }
@@ -113,9 +103,7 @@ function Integrations() {
   useEffect(() => {
     if (!dialog) return;
 
-    dialogRef.current
-      ?.querySelector<HTMLElement>("input, button")
-      ?.focus();
+    dialogRef.current?.querySelector<HTMLElement>("input, button")?.focus();
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setDialog(undefined);
@@ -143,9 +131,7 @@ function Integrations() {
       setDialog(undefined);
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Something went wrong. Check the server log.",
+        cause instanceof Error ? cause.message : "Something went wrong. Check the server log.",
       );
     } finally {
       setBusy(false);
@@ -161,9 +147,7 @@ function Integrations() {
       setData((current) => ({ ...current, saved }));
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Something went wrong. Check the server log.",
+        cause instanceof Error ? cause.message : "Something went wrong. Check the server log.",
       );
     } finally {
       setBusy(false);
@@ -171,17 +155,15 @@ function Integrations() {
   }
 
   return (
-    <>
+    <div className="waada-integrations">
       <div className="max-w-3xl">
         <p className="page-eyebrow">WORKSPACE / CONNECTIONS</p>
 
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">
-          Integrations
-        </h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#f5f7ff]">Integrations</h1>
 
-        <p className="mt-3 text-[#a1a1aa]">
-          Connect the tools your team already uses. Bring conversations,
-          decisions, and customer context into one continuous account history.
+        <p className="mt-2.5 text-[#a5b3cc]">
+          Connect the tools your team already uses. Bring conversations, decisions, and customer
+          context into one continuous account history.
         </p>
       </div>
 
@@ -236,7 +218,7 @@ function Integrations() {
       {dialog ? (
         // biome-ignore lint/a11y/noStaticElementInteractions: backdrop click-to-close; Escape and Cancel cover keyboard users
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 grid place-items-center bg-[#030817]/80 p-4 backdrop-blur-md"
           role="presentation"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
@@ -249,26 +231,19 @@ function Integrations() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="connect-title"
-            className="w-full max-w-md rounded-xl border border-[#363945] bg-[#191b21] p-6 shadow-2xl"
+            className="w-full max-w-md p-6"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9297a4]">
-              WAADA CONNECTION
-            </p>
+            <p className="page-eyebrow">WAADA CONNECTION</p>
 
-            <h2
-              id="connect-title"
-              className="mt-2 text-xl font-semibold text-white"
-            >
+            <h2 id="connect-title" className="mt-2 text-xl font-bold text-[#f5f7ff]">
               Connect {dialog.title}
             </h2>
 
-            <p className="mt-2 text-sm leading-6 text-[#a1a1aa]">
-              {dialog.prompt}
-            </p>
+            <p className="mt-2 text-sm leading-6 text-[#a5b3cc]">{dialog.prompt}</p>
 
             {dialog.name === "mcp" ? (
               <div className="mt-4">
-                <pre className="overflow-auto rounded-lg border border-[#30323a] bg-[#0d0f14] p-3 text-xs text-[#d4d4d8]">
+                <pre className="overflow-auto rounded-xl border border-[rgba(110,148,235,0.2)] bg-[#030817] p-3 text-xs text-[#cbd5e1]">
                   {`{ "mcpServers": { "waada": { "command": "waada-mcp" } } }`}
                 </pre>
 
@@ -281,30 +256,27 @@ function Integrations() {
                       );
                       setCopied(true);
                     } catch {
-                      setError(
-                        "Copy failed. Select the config text and copy it manually.",
-                      );
+                      setError("Copy failed. Select the config text and copy it manually.");
                     }
                   }}
-                  className="mt-3 rounded-lg border border-[#414452] px-3 py-2 text-sm font-semibold text-[#e4e4e7] transition hover:bg-white/5"
+                  className="action-secondary mt-3 px-3.5 py-2 text-xs"
                 >
                   {copied ? "Copied" : "Copy config"}
                 </button>
               </div>
             ) : null}
 
-            <label className="mt-5 block text-sm font-medium text-[#e4e4e7]">
+            <label className="mt-5 block text-sm font-medium text-[#f5f7ff]">
               Connection label
-
               <input
                 value={label}
                 onChange={(event) => setLabel(event.target.value)}
-                className="mt-2 w-full rounded-lg border border-[#3b3e49] bg-[#111318] px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-[#707582] focus:border-[#818cf8] focus:ring-2 focus:ring-[#818cf8]/20"
+                className="mt-2 w-full px-3.5 py-2.5 text-sm"
               />
             </label>
 
             {error ? (
-              <p role="alert" className="mt-4 text-sm text-red-400">
+              <p role="alert" className="alert-error mt-4 text-sm">
                 {error}
               </p>
             ) : null}
@@ -313,7 +285,7 @@ function Integrations() {
               <button
                 type="button"
                 onClick={() => setDialog(undefined)}
-                className="rounded-lg px-4 py-2 text-sm font-semibold text-[#c4c7d0] transition hover:bg-white/5 hover:text-white"
+                className="action-secondary px-4 py-2 text-sm"
               >
                 Cancel
               </button>
@@ -322,7 +294,7 @@ function Integrations() {
                 type="button"
                 disabled={busy}
                 onClick={connect}
-                className="rounded-lg bg-[#6366f1] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#5558e8] disabled:cursor-not-allowed disabled:opacity-60"
+                className="action-primary px-4 py-2 text-sm"
               >
                 {busy ? "Saving..." : "Save connection"}
               </button>
@@ -330,28 +302,23 @@ function Integrations() {
           </section>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
 function GroupTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-[#9297a4]">
-      {children}
-    </h2>
-  );
+  return <h2 className="page-eyebrow">{children}</h2>;
 }
 
 function Status({ value }: { value: string }) {
-  const connected =
-    value.startsWith("Connected") || value === "Configured";
+  const connected = value.startsWith("Connected") || value === "Configured";
 
   return (
     <span
       className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${
         connected
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-          : "border-[#414452] bg-[#242630] text-[#a1a1aa]"
+          ? "border-[rgba(0,213,255,0.38)] bg-[rgba(22,139,255,0.16)] text-[#a5f3fc]"
+          : "border-[rgba(110,148,235,0.22)] bg-[rgba(3,8,23,0.6)] text-[#a5b3cc]"
       }`}
     >
       {value}
@@ -375,26 +342,24 @@ function StaticCard({
   to?: "/settings/llm";
 }) {
   return (
-    <article className="rounded-xl border border-[#30323a] bg-[#191b21] p-5 transition-colors hover:border-[#505466]">
-      <div className="flex items-start gap-3">
+    <article className="integration-card p-5">
+      <div className="flex items-start gap-3.5">
         <Mark>
           <Icon size={20} weight="duotone" aria-hidden="true" />
         </Mark>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold text-white">{title}</h3>
+            <h3 className="font-semibold text-[#f5f7ff]">{title}</h3>
             <Status value={status} />
           </div>
 
-          <p className="mt-2 text-sm leading-5 text-[#a1a1aa]">
-            {description}
-          </p>
+          <p className="mt-2 text-sm leading-5 text-[#a5b3cc]">{description}</p>
 
           {action && to ? (
             <Link
               to={to}
-              className="mt-4 inline-block py-1 text-sm font-semibold text-[#a5b4fc] transition hover:text-white"
+              className="mt-4 inline-block py-1 text-sm font-semibold text-[#00d5ff] transition hover:text-white"
             >
               {action} →
             </Link>
@@ -407,7 +372,7 @@ function StaticCard({
 
 function Mark({ children }: { children: React.ReactNode }) {
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-[#414452] bg-[#252833] text-[#a5b4fc]">
+    <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[rgba(22,139,255,0.3)] bg-[linear-gradient(135deg,rgba(22,139,255,0.2),rgba(139,53,255,0.18))] text-[#00d5ff]">
       {children}
     </span>
   );
@@ -438,33 +403,24 @@ function IntegrationGroup({
           const connected = connection?.connected;
 
           return (
-            <article
-              key={item.name}
-              className="rounded-xl border border-[#30323a] bg-[#191b21] p-5 transition-colors hover:border-[#505466]"
-            >
-              <div className="flex items-start gap-3">
+            <article key={item.name} className="integration-card p-5">
+              <div className="flex items-start gap-3.5">
                 <Mark>
                   <item.Icon size={21} weight="duotone" aria-hidden="true" />
                 </Mark>
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold text-white">
-                      {item.title}
-                    </h3>
+                    <h3 className="font-semibold text-[#f5f7ff]">{item.title}</h3>
 
                     {connected ? (
-                      <Status
-                        value={`Connected · ${connection.label ?? item.label}`}
-                      />
+                      <Status value={`Connected · ${connection.label ?? item.label}`} />
                     ) : (
                       <Status value="Ready" />
                     )}
                   </div>
 
-                  <p className="mt-2 text-sm leading-5 text-[#a1a1aa]">
-                    {item.description}
-                  </p>
+                  <p className="mt-2 text-sm leading-5 text-[#a5b3cc]">{item.description}</p>
 
                   {connected ? (
                     <div className="mt-4 flex items-center gap-3">
@@ -472,7 +428,7 @@ function IntegrationGroup({
                         type="button"
                         disabled={busy}
                         onClick={() => onDisconnect(item.name)}
-                        className="text-sm font-semibold text-red-400 transition hover:text-red-300 disabled:opacity-60"
+                        className="text-sm font-semibold text-rose-400 transition hover:text-rose-300 disabled:opacity-60"
                       >
                         Disconnect
                       </button>
@@ -482,7 +438,7 @@ function IntegrationGroup({
                       type="button"
                       disabled={busy}
                       onClick={() => onConnect(item)}
-                      className="mt-4 rounded-lg bg-[#6366f1] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#5558e8] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="action-primary mt-4 px-4 py-2 text-sm"
                     >
                       Connect
                     </button>

@@ -1,13 +1,8 @@
-
-import { ArrowRight } from "@phosphor-icons/react";
+import { ArrowRight, Brain, Plus } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDate } from "../lib/format";
-import {
-  createAccount,
-  getAccounts,
-  getPipelineStats,
-} from "../lib/server";
+import { createAccount, getAccounts, getPipelineStats } from "../lib/server";
 
 export const Route = createFileRoute("/app")({
   head: () => ({ meta: [{ title: "Accounts — Waada" }] }),
@@ -18,10 +13,7 @@ export const Route = createFileRoute("/app")({
       stats: await Promise.all(
         accounts.map(
           async (account) =>
-            [
-              account.slug,
-              await getPipelineStats({ data: { account: account.slug } }),
-            ] as const,
+            [account.slug, await getPipelineStats({ data: { account: account.slug } })] as const,
         ),
       ),
     };
@@ -46,111 +38,110 @@ function Dashboard() {
       window.location.assign(`/accounts/${account.slug}`);
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : "Something went wrong. Check the server log.",
+        cause instanceof Error ? cause.message : "Something went wrong. Check the server log.",
       );
       setBusy(false);
     }
   }
 
   return (
-    <div className="grid gap-10 text-[#f3f4f6] lg:grid-cols-[1fr_18rem] lg:gap-14">
+    <div className="waada-app-page grid gap-10 text-[#f5f7ff] lg:grid-cols-[1fr_20rem] lg:gap-12">
       <section>
         <p className="page-eyebrow">WORKSPACE / ACCOUNTS</p>
 
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#f5f7ff]">
           Your account handoffs
         </h1>
 
-        <p className="mt-3 max-w-xl text-[#a1a1aa]">
-          Open an account to review the promises, decisions, and history that
-          need continuity.
+        <p className="mt-2.5 max-w-xl text-[#a5b3cc]">
+          Open an account to review open promises, settled objections, and cited history that keep
+          the deal moving.
         </p>
 
-        <div className="mt-10 divide-y divide-[#30323a] border-y border-[#30323a]">
+        <div className="mt-8 grid gap-3">
           {accounts.length ? (
-            accounts.map((account) => (
-              <Link
-                key={account.slug}
-                to="/accounts/$slug"
-                params={{ slug: account.slug }}
-                className="group flex items-center justify-between gap-4 py-5 transition-colors hover:bg-white/[0.03]"
-              >
-                <div>
-                  <p className="font-semibold text-white transition-colors group-hover:text-[#a5b4fc]">
-                    {account.name}
-                  </p>
+            accounts.map((account) => {
+              const count = statsByAccount[account.slug]?.interactions ?? 0;
+              const latest = formatDate(statsByAccount[account.slug]?.latestInteraction ?? null);
+              return (
+                <Link
+                  key={account.slug}
+                  to="/accounts/$slug"
+                  params={{ slug: account.slug }}
+                  className="account-card group flex items-center justify-between gap-4 p-5"
+                >
+                  <div className="flex items-center gap-4">
+                    <span
+                      className="grid size-11 shrink-0 place-items-center rounded-xl border border-[rgba(22,139,255,0.3)] bg-[linear-gradient(135deg,rgba(22,139,255,0.2),rgba(139,53,255,0.18))] text-[#00d5ff]"
+                      aria-hidden="true"
+                    >
+                      <Brain size={21} weight="duotone" />
+                    </span>
+                    <div>
+                      <p className="font-display font-bold text-[#f5f7ff] transition-colors group-hover:text-[#00d5ff]">
+                        {account.name}
+                      </p>
+                      <p className="mt-1 text-sm text-[#a5b3cc]">
+                        {count} {count === 1 ? "source" : "sources"} imported · Latest source{" "}
+                        {latest}
+                      </p>
+                    </div>
+                  </div>
 
-                  <p className="mt-1 text-sm text-[#a1a1aa]">
-                    {statsByAccount[account.slug]?.interactions ?? 0} sources
-                    imported · Latest source{" "}
-                    {formatDate(
-                      statsByAccount[account.slug]?.latestInteraction ?? null,
-                    )}
-                  </p>
-                </div>
-
-                <ArrowRight
-                  size={18}
-                  className="shrink-0 text-[#858995] transition-transform group-hover:translate-x-1 group-hover:text-white"
-                  aria-hidden="true"
-                />
-              </Link>
-            ))
+                  <ArrowRight
+                    size={18}
+                    className="shrink-0 text-[#7787a6] transition-transform group-hover:translate-x-1 group-hover:text-[#00d5ff]"
+                    aria-hidden="true"
+                  />
+                </Link>
+              );
+            })
           ) : (
-            <p className="py-8 text-sm text-[#a1a1aa]">
-              No accounts yet. Create one to begin.
-            </p>
+            <div className="surface border-dashed p-8 text-center">
+              <p className="font-medium text-[#f5f7ff]">No accounts yet</p>
+              <p className="mt-1.5 text-sm text-[#a5b3cc]">
+                Create your first account on the right to start building its continuity bank.
+              </p>
+            </div>
           )}
         </div>
       </section>
 
-      <aside
-        id="new-account"
-        className="order-first h-fit rounded-xl border border-[#30323a] bg-[#191b21] p-6 lg:order-none"
-      >
+      <aside id="new-account" className="surface order-first h-fit p-6 lg:order-none">
         <div className="mb-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#9297a4]">
-            GET STARTED
-          </p>
+          <p className="page-eyebrow">GET STARTED</p>
 
-          <h2 className="mt-2 text-lg font-semibold text-white">
-            New account
-          </h2>
+          <h2 className="mt-2 text-lg font-bold text-[#f5f7ff]">New account</h2>
 
-          <p className="mt-1 text-sm text-[#a1a1aa]">
-            Create an account to start building its history.
+          <p className="mt-1.5 text-sm text-[#a5b3cc]">
+            Create a dedicated memory bank for an account handoff.
           </p>
         </div>
 
-        <form onSubmit={submit} className="space-y-3">
-          <label
-            className="block text-sm font-medium text-[#e4e4e7]"
-            htmlFor="account-name"
-          >
+        <form onSubmit={submit} className="space-y-4">
+          <label className="block text-sm font-medium text-[#f5f7ff]" htmlFor="account-name">
             Account name
+            <input
+              id="account-name"
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              placeholder="e.g. Acme Corp"
+              className="mt-2 w-full px-3.5 py-2.5 text-sm"
+              required
+            />
           </label>
-
-          <input
-            id="account-name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Enter account name"
-            className="w-full rounded-lg border border-[#3b3e49] bg-[#111318] px-3 py-2.5 text-sm text-white outline-none transition placeholder:text-[#707582] focus:border-[#818cf8] focus:ring-2 focus:ring-[#818cf8]/20"
-            required
-          />
 
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-[#6366f1] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#5558e8] disabled:cursor-not-allowed disabled:opacity-60"
+            className="action-primary w-full px-4 py-2.5 text-sm"
           >
+            <Plus size={16} weight="bold" aria-hidden="true" />
             {busy ? "Creating..." : "Create account"}
           </button>
 
           {error ? (
-            <p role="alert" className="text-sm text-red-400">
+            <p role="alert" className="alert-error text-sm">
               {error}
             </p>
           ) : null}

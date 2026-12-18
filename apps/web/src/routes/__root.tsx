@@ -1,4 +1,4 @@
-import { Gear, Plugs, Plus, Rows } from "@phosphor-icons/react";
+import { Gear, Handshake, House, Plugs, Plus, Rows } from "@phosphor-icons/react";
 import {
   createRootRoute,
   HeadContent,
@@ -26,6 +26,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   const accounts = Route.useLoaderData();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const isLanding = pathname === "/";
+
   return (
     <html lang="en">
       <head>
@@ -39,20 +40,61 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             <a href="#main-content" className="skip-link">
               Skip to content
             </a>
-            <div className="app-frame min-h-screen lg:grid lg:grid-cols-[15rem_1fr]">
+            <div className="app-frame min-h-screen lg:grid lg:grid-cols-[16rem_1fr]">
               <aside className="app-sidebar border-b px-5 py-6 lg:border-r lg:border-b-0">
-                <Link
-                  to="/app"
-                  className="flex items-center gap-2 text-lg font-semibold tracking-tight"
-                >
-                  <span className="brand-mark grid size-7 place-items-center text-xs font-bold">
-                    W
-                  </span>
-                  Waada
-                </Link>
-                <p className="nav-label mt-6 lg:mt-10">Accounts</p>
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    to="/"
+                    className="flex items-center gap-2.5 font-display text-lg font-extrabold tracking-tight text-[#f5f7ff]"
+                  >
+                    <span className="brand-mark grid size-8 place-items-center" aria-hidden="true">
+                      <Handshake size={18} weight="duotone" />
+                    </span>
+                    <span>
+                      WAADA<span className="text-[#00d5ff]">.</span>
+                    </span>
+                  </Link>
+                </div>
+
+                <p className="nav-label mt-6 lg:mt-9">Workspace</p>
                 <nav
-                  className="mt-2 flex gap-1 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible"
+                  className="mt-2 flex gap-1.5 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible"
+                  aria-label="Workspace"
+                >
+                  <Link
+                    to="/app"
+                    className="nav-link shrink-0"
+                    activeOptions={{ exact: true }}
+                    activeProps={{ className: "nav-link nav-link-active shrink-0" }}
+                  >
+                    <House size={15} weight="duotone" aria-hidden="true" /> Accounts
+                  </Link>
+                  <Link
+                    to="/pipeline"
+                    className="nav-link shrink-0"
+                    activeProps={{ className: "nav-link nav-link-active shrink-0" }}
+                  >
+                    <Rows size={15} weight="duotone" aria-hidden="true" /> Pipeline
+                  </Link>
+                  <Link
+                    to="/integrations"
+                    className="nav-link shrink-0"
+                    activeProps={{ className: "nav-link nav-link-active shrink-0" }}
+                  >
+                    <Plugs size={15} weight="duotone" aria-hidden="true" /> Integrations
+                  </Link>
+                  <Link
+                    to="/settings/llm"
+                    className="nav-link shrink-0"
+                    activeProps={{ className: "nav-link nav-link-active shrink-0" }}
+                  >
+                    <Gear size={15} weight="duotone" aria-hidden="true" /> Settings
+                  </Link>
+                </nav>
+
+                <p className="nav-label mt-5 lg:mt-8">Accounts</p>
+                <nav
+                  className="mt-2 flex gap-1.5 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible"
                   aria-label="Accounts"
                 >
                   {accounts.map((account) => (
@@ -61,9 +103,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                       to="/accounts/$slug"
                       params={{ slug: account.slug }}
                       className="nav-link shrink-0"
-                      activeProps={{
-                        className: "nav-link shrink-0 bg-[#f7f6f3] font-semibold text-[#171716]",
-                      }}
+                      activeProps={{ className: "nav-link nav-link-active shrink-0" }}
                     >
                       {account.name}
                     </Link>
@@ -72,40 +112,8 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                     <Plus size={15} aria-hidden="true" /> New account
                   </Link>
                 </nav>
-                <nav
-                  className="mt-4 flex gap-1 overflow-x-auto pb-1 lg:mt-8 lg:block lg:space-y-1 lg:overflow-visible"
-                  aria-label="Workspace"
-                >
-                  <Link
-                    to="/pipeline"
-                    className="nav-link shrink-0"
-                    activeProps={{
-                      className: "nav-link shrink-0 bg-[#f7f6f3] font-semibold text-[#171716]",
-                    }}
-                  >
-                    <Rows size={15} aria-hidden="true" /> Pipeline
-                  </Link>
-                  <Link
-                    to="/integrations"
-                    className="nav-link shrink-0"
-                    activeProps={{
-                      className: "nav-link shrink-0 bg-[#f7f6f3] font-semibold text-[#171716]",
-                    }}
-                  >
-                    <Plugs size={15} aria-hidden="true" /> Integrations
-                  </Link>
-                  <Link
-                    to="/settings/llm"
-                    className="nav-link shrink-0"
-                    activeProps={{
-                      className: "nav-link shrink-0 bg-[#f7f6f3] font-semibold text-[#171716]",
-                    }}
-                  >
-                    <Gear size={15} aria-hidden="true" /> Settings
-                  </Link>
-                </nav>
               </aside>
-              <main id="main-content" className="min-w-0 px-6 py-10 sm:px-10">
+              <main id="main-content" className="min-w-0 px-5 py-8 sm:px-10 lg:py-10">
                 {children}
               </main>
             </div>

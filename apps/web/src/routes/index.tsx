@@ -1,30 +1,41 @@
 import {
   ArrowRight,
+  ArrowsLeftRight,
   ArrowUpRight,
   Brain,
   ChatCircleText,
+  Chats,
+  CheckCircle,
   ClockCounterClockwise,
+  Code,
+  Cpu,
   Database,
   EnvelopeSimple,
+  FileArrowUp,
   FileText,
-  ArrowsLeftRight,
+  Handshake,
   Lightning,
+  List,
+  MagicWand,
+  MonitorPlay,
+  Phone,
+  PlugsConnected,
   ShieldCheck,
   Sparkle,
   UsersThree,
-  CheckCircle,
-  PlugsConnected,
+  X,
 } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Waada — Never lose the context behind a deal" },
+      { title: "Waada — Never lose a deal when a rep leaves" },
       {
         name: "description",
         content:
-          "Waada preserves customer promises, decisions and account knowledge when sales representatives change.",
+          "Waada remembers every promise, objection, and decision from the departed rep's emails, Slack, and calls, then briefs the new owner in a minute.",
       },
     ],
   }),
@@ -36,104 +47,187 @@ const features = [
     icon: ShieldCheck,
     number: "01",
     title: "Promise Ledger",
-    text: "Track every customer commitment, its status and the evidence behind it. Never let an important promise disappear.",
+    text: "Open, overdue, and delivered promises with the evidence behind each one.",
     color: "blue",
   },
   {
     icon: ClockCounterClockwise,
     number: "02",
     title: "Don't Reopen",
-    text: "Remember settled objections and previous decisions. Give every new account owner the context to move forward.",
+    text: "Settled objections the next owner should not reopen.",
     color: "purple",
   },
   {
     icon: FileText,
     number: "03",
-    title: "Instant Brief",
-    text: "Get a focused account briefing before every customer conversation. Know what happened and what comes next.",
+    title: "Brief",
+    text: "A focused starting point before the next customer conversation.",
     color: "cyan",
   },
   {
     icon: ChatCircleText,
     number: "04",
     title: "Ask with Sources",
-    text: "Ask questions about account history and trace answers back to the original source of information.",
+    text: "Trace a change or decision back to the original account history.",
     color: "blue",
   },
   {
     icon: ArrowsLeftRight,
     number: "05",
     title: "Compare",
-    text: "Understand what traditional CRM records miss by comparing account memory with existing summaries.",
+    text: "Read Waada alongside CRM-only and summary-only views.",
     color: "purple",
   },
   {
     icon: Brain,
     number: "06",
-    title: "Account Memory",
-    text: "Keep every account's knowledge organized, separate and ready to recall whenever your team needs it.",
+    title: "Per-account Memory",
+    text: "Keep each account's context separate and recallable.",
     color: "cyan",
   },
-];
+] as const;
 
 const stages = [
   {
     number: "01",
     icon: EnvelopeSimple,
     title: "Sources",
-    detail: "Emails, Slack and calls",
+    detail: "Emails, Slack, calls.",
   },
   {
     number: "02",
-    icon: Database,
+    icon: FileArrowUp,
     title: "Ingest",
-    detail: "Parse and organize",
+    detail: "Parse and organize.",
   },
   {
     number: "03",
     icon: Brain,
     title: "Memory",
-    detail: "One bank per account",
+    detail: "One bank per account.",
   },
   {
     number: "04",
-    icon: Lightning,
+    icon: MagicWand,
     title: "Agent",
-    detail: "Find promises and risks",
+    detail: "Find promises and risks.",
   },
   {
     number: "05",
-    icon: Sparkle,
+    icon: MonitorPlay,
     title: "Surfaces",
-    detail: "Briefs, answers and insights",
+    detail: "Briefs, answers, comparison.",
   },
-];
+] as const;
+
+const integrations = [
+  {
+    icon: EnvelopeSimple,
+    name: "Email exports",
+    meta: "Supported (.eml)",
+  },
+  {
+    icon: Chats,
+    name: "Slack exports",
+    meta: "Supported (.json)",
+  },
+  {
+    icon: Phone,
+    name: "Call transcripts",
+    meta: "Supported (.txt, .vtt)",
+  },
+  {
+    icon: Database,
+    name: "CRM records",
+    meta: "Supported (crm.json)",
+  },
+  {
+    icon: Code,
+    name: "MCP",
+    meta: "Stdio tool server",
+  },
+  {
+    icon: Brain,
+    name: "Hindsight",
+    meta: "Memory bank engine",
+  },
+  {
+    icon: Cpu,
+    name: "Groq",
+    meta: "LLM inference",
+  },
+] as const;
 
 function Landing() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <div className="landing">
-      <div className="ambient ambient-one" />
-      <div className="ambient ambient-two" />
+      <div className="landing-grid-bg" aria-hidden="true" />
+      <div className="ambient ambient-one" aria-hidden="true" />
+      <div className="ambient ambient-two" aria-hidden="true" />
+      <div className="ambient ambient-three" aria-hidden="true" />
 
       <header className="landing-nav">
         <div className="nav-inner">
           <Link to="/" className="brand">
-            <span className="brand-icon">
-              <span className="brand-symbol">W</span>
+            <span className="brand-icon" aria-hidden="true">
+              <Handshake size={20} weight="duotone" />
             </span>
-            <span>waada<span className="brand-dot">.</span></span>
+            <span className="brand-wordmark">
+              WAADA<span className="brand-dot">.</span>
+            </span>
           </Link>
 
           <nav className="landing-links" aria-label="Main navigation">
             <a href="#features">Features</a>
-            <a href="#how-it-works">How it works</a>
+            <a href="#how-it-works">How it Works</a>
             <a href="#integrations">Integrations</a>
           </nav>
 
-          <Link to="/app" className="nav-cta">
-            Open Dashboard <ArrowUpRight size={16} />
-          </Link>
+          <div className="nav-right">
+            <Link to="/app" className="nav-cta">
+              Open Dashboard <ArrowUpRight size={15} weight="bold" aria-hidden="true" />
+            </Link>
+            <button
+              type="button"
+              className="mobile-menu-btn"
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X size={20} /> : <List size={20} />}
+            </button>
+          </div>
         </div>
+
+        <nav
+          aria-label="Mobile navigation"
+          className={`mobile-nav-drawer ${menuOpen ? "is-open" : ""}`}
+        >
+          {(
+            [
+              ["features", "Features"],
+              ["how-it-works", "How it Works"],
+              ["integrations", "Integrations"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+              }}
+              className="py-2 text-left text-sm font-medium text-[#a5b3cc] hover:text-white"
+            >
+              {label}
+            </button>
+          ))}
+          <Link to="/app" onClick={() => setMenuOpen(false)} className="button-primary mt-1 w-full">
+            Open Dashboard <ArrowUpRight size={16} weight="bold" aria-hidden="true" />
+          </Link>
+        </nav>
       </header>
 
       <main>
@@ -141,88 +235,92 @@ function Landing() {
           <div className="hero-inner">
             <div className="hero-copy">
               <div className="hero-badge">
-                <span className="live-dot" />
+                <span className="live-dot" aria-hidden="true" />
                 AI-POWERED DEAL CONTINUITY
               </div>
 
               <h1>
-                Never lose a <span className="gradient-text">deal</span> when
-                a rep leaves.
+                Never lose a <span className="gradient-text">deal</span> when a rep leaves.
               </h1>
 
               <p className="hero-description">
-                Every promise. Every objection. Every important decision.
-                Waada preserves your customer relationships and gives the
-                next account owner the context they need to move forward.
+                Waada remembers every promise, objection, and decision from the departed rep&apos;s
+                emails, Slack, and calls, then briefs the new owner in a minute.
               </p>
 
               <div className="hero-actions">
                 <Link to="/app" className="button-primary">
-                  Open Dashboard <ArrowRight size={18} weight="bold" />
+                  Open Dashboard <ArrowRight size={18} weight="bold" aria-hidden="true" />
                 </Link>
                 <a href="#how-it-works" className="button-secondary">
-                  Explore Waada <ArrowUpRight size={17} />
+                  See How It Works <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               </div>
 
               <div className="hero-trust">
-                <span><CheckCircle size={16} /> Account-level memory</span>
-                <span><CheckCircle size={16} /> Source-backed answers</span>
+                <span>
+                  <CheckCircle size={16} weight="fill" aria-hidden="true" /> Per-account memory
+                  banks
+                </span>
+                <span>
+                  <CheckCircle size={16} weight="fill" aria-hidden="true" /> Evidence-backed answers
+                </span>
               </div>
             </div>
 
             <div className="hero-visual">
-              <div className="visual-orbit orbit-one" />
-              <div className="visual-orbit orbit-two" />
-              <div className="visual-glow" />
+              <div className="visual-glow" aria-hidden="true" />
+              <div className="visual-orbit orbit-one" aria-hidden="true" />
+              <div className="visual-orbit orbit-two" aria-hidden="true" />
 
-              <div className="visual-label visual-label-top">
-                <span className="visual-label-icon"><Brain size={18} /></span>
-                <span>
-                  <strong>Account memory</strong>
-                  <small>Preserving every detail</small>
-                </span>
-                <span className="status-indicator" />
+              <div className="hero-particles" aria-hidden="true">
+                <span className="particle particle-1" />
+                <span className="particle particle-2" />
+                <span className="particle particle-3" />
+                <span className="particle particle-4" />
+                <span className="particle particle-5" />
+                <span className="particle particle-6" />
               </div>
 
-              <div className="handshake-scene">
-                <div className="scene-ring ring-a" />
-                <div className="scene-ring ring-b" />
-                <div className="scene-core">
+              <div className="handshake-stage">
+                <div className="energy-ring energy-ring-blue" aria-hidden="true" />
+                <div className="energy-ring energy-ring-purple" aria-hidden="true" />
+                <div className="handshake-art-wrap">
                   <img
-                    src="https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1000&q=85"
-                    alt="Business professionals shaking hands in partnership"
-                    className="handshake-image"
+                    src="/hero-handshake.jpg"
+                    alt="3D electric blue and violet holographic handshake on a glowing circular platform"
+                    className="handshake-3d-image"
                   />
-                  <div className="image-overlay" />
-                  <div className="scene-caption">
-                    <Sparkle size={20} />
-                    <span>Trust continues</span>
-                  </div>
                 </div>
               </div>
 
-              <div className="visual-label visual-label-bottom">
-                <span className="success-icon"><CheckCircle size={19} weight="fill" /></span>
-                <span>
-                  <strong>Context preserved</strong>
-                  <small>Ready for the next owner</small>
+              <div className="visual-label visual-label-top">
+                <span className="visual-label-icon" aria-hidden="true">
+                  <Brain size={18} weight="duotone" />
                 </span>
+                <span>
+                  <strong>Account memory</strong>
+                  <small>Every promise &amp; decision</small>
+                </span>
+                <span className="status-indicator" aria-hidden="true" />
               </div>
 
-              <div className="floating-chip chip-left">
-                <ShieldCheck size={17} /> Promises protected
-              </div>
-              <div className="floating-chip chip-right">
-                <Lightning size={17} /> AI insights
+              <div className="visual-label visual-label-bottom">
+                <span className="success-icon" aria-hidden="true">
+                  <ShieldCheck size={20} weight="duotone" />
+                </span>
+                <span>
+                  <strong>Seamless handoff</strong>
+                  <small>Briefed in one minute</small>
+                </span>
               </div>
             </div>
           </div>
 
           <div className="hero-bottom">
             <span>BUILT FOR CONTINUOUS CUSTOMER RELATIONSHIPS</span>
-            <div className="hero-bottom-line" />
-            <span>YOUR ACCOUNT. YOUR CONTEXT. ALWAYS.</span>
+            <div className="hero-bottom-line" aria-hidden="true" />
+            <span>EVERY PROMISE REMEMBERED</span>
           </div>
         </section>
 
@@ -230,14 +328,15 @@ function Landing() {
           <div className="section-container">
             <div className="section-heading">
               <span className="section-eyebrow">
-                <Sparkle size={15} /> THE WAADA ADVANTAGE
+                <Sparkle size={15} weight="duotone" aria-hidden="true" /> WHAT STAYS WITH THE
+                ACCOUNT
               </span>
               <h2>
                 The context a new owner <span className="gradient-text">needs.</span>
               </h2>
               <p>
-                More than customer records. A complete memory of the
-                conversations, commitments and decisions that matter.
+                Summaries tell you what happened. Waada tells you what you owe, what was already
+                settled, and where every answer came from.
               </p>
             </div>
 
@@ -245,19 +344,15 @@ function Landing() {
               {features.map((feature) => {
                 const Icon = feature.icon;
                 return (
-                  <article
-                    key={feature.number}
-                    className={`feature-card feature-${feature.color}`}
-                  >
+                  <article key={feature.number} className={`feature-card feature-${feature.color}`}>
                     <div className="feature-top">
-                      <div className="feature-icon"><Icon size={25} weight="duotone" /></div>
+                      <div className="feature-icon" aria-hidden="true">
+                        <Icon size={24} weight="duotone" />
+                      </div>
                       <span className="feature-number">{feature.number}</span>
                     </div>
                     <h3>{feature.title}</h3>
                     <p>{feature.text}</p>
-                    <div className="feature-arrow">
-                      <ArrowUpRight size={19} />
-                    </div>
                   </article>
                 );
               })}
@@ -269,42 +364,36 @@ function Landing() {
           <div className="section-container">
             <div className="section-heading">
               <span className="section-eyebrow">
-                <Lightning size={15} /> SIMPLE. INTELLIGENT. CONNECTED.
+                <Lightning size={15} weight="duotone" aria-hidden="true" /> HOW IT WORKS
               </span>
               <h2>
                 From account history to a <span className="gradient-text">clear next step.</span>
               </h2>
               <p>
-                Waada transforms scattered customer information into
-                structured, actionable account intelligence.
+                Five structured stages convert scattered exports into a recallable account memory
+                and an actionable handoff brief.
               </p>
             </div>
 
-            <div className="process-grid">
+            <div className="timeline-track">
               {stages.map((stage, index) => {
                 const Icon = stage.icon;
                 return (
-                  <div className="process-step" key={stage.number}>
-                    <div className="process-icon">
-                      <Icon size={27} weight="duotone" />
+                  <article className="timeline-step" key={stage.number}>
+                    <div className="timeline-node-row">
+                      <div className="timeline-icon-circle" aria-hidden="true">
+                        <Icon size={24} weight="duotone" />
+                      </div>
+                      <span className="timeline-number">{stage.number}</span>
                     </div>
-                    <span className="process-number">{stage.number}</span>
+                    {index < stages.length - 1 ? (
+                      <span className="timeline-connector" aria-hidden="true" />
+                    ) : null}
                     <h3>{stage.title}</h3>
                     <p>{stage.detail}</p>
-                    {index !== stages.length - 1 && (
-                      <ArrowRight className="process-arrow" size={19} />
-                    )}
-                  </div>
+                  </article>
                 );
               })}
-            </div>
-
-            <div className="process-note">
-              <Sparkle size={19} />
-              <span>
-                One connected flow. Every important customer detail stays
-                within reach.
-              </span>
             </div>
           </div>
         </section>
@@ -312,71 +401,66 @@ function Landing() {
         <section className="integrations-section" id="integrations">
           <div className="section-container">
             <div className="integration-panel">
-              <div className="integration-copy">
-                <span className="section-eyebrow">
-                  <PlugsConnected size={16} /> CONNECTED ECOSYSTEM
-                </span>
-                <h2>
-                  Your customer knowledge, <span className="gradient-text">all together.</span>
-                </h2>
-                <p>
-                  Bring together account information from emails, conversations,
-                  call transcripts and CRM records. Waada helps transform
-                  scattered history into useful account memory.
-                </p>
+              <div className="integration-header-row">
+                <div className="integration-copy">
+                  <span className="section-eyebrow">
+                    <PlugsConnected size={15} weight="duotone" aria-hidden="true" /> INTEGRATIONS
+                    &amp; RUNTIME
+                  </span>
+                  <h2>Import exports today; direct connections are planned.</h2>
+                  <p>
+                    Drop exported emails, Slack history, transcripts, and CRM snapshots into any
+                    account workspace, backed by Hindsight memory, Groq inference, and an MCP
+                    server.
+                  </p>
+                </div>
+
                 <Link to="/integrations" className="button-primary">
-                  View Integrations <ArrowRight size={18} />
+                  View Integrations <ArrowRight size={17} weight="bold" aria-hidden="true" />
                 </Link>
               </div>
 
-              <div className="integration-visual">
-                <div className="integration-orbit orbit-a" />
-                <div className="integration-orbit orbit-b" />
-                <div className="integration-center">
-                  <span className="integration-logo">W</span>
-                  <strong>WAADA</strong>
-                  <small>ACCOUNT MEMORY</small>
-                </div>
-                <div className="integration-node node-one"><EnvelopeSimple size={23} /></div>
-                <div className="integration-node node-two"><ChatCircleText size={23} /></div>
-                <div className="integration-node node-three"><FileText size={23} /></div>
-                <div className="integration-node node-four"><Database size={23} /></div>
-                <div className="integration-node node-five"><Brain size={23} /></div>
+              <div className="integration-strip">
+                {integrations.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.name} className="integration-tile">
+                      <span className="integration-tile-icon" aria-hidden="true">
+                        <Icon size={19} weight="duotone" />
+                      </span>
+                      <strong>{item.name}</strong>
+                      <span>{item.meta}</span>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="integration-tags">
-                <span>Email exports</span>
-                <span>Slack exports</span>
-                <span>Call transcripts</span>
-                <span>CRM records</span>
-                <span>MCP</span>
-                <span>Hindsight</span>
-                <span>Groq</span>
-              </div>
               <p className="integration-disclaimer">
-                Import exports today; direct connections are planned where not yet available.
+                File imports (.eml, Slack JSON, transcripts, crm.json) and MCP tools are active
+                today; direct live OAuth sync for Gmail, Slack, and HubSpot is planned.
               </p>
             </div>
           </div>
         </section>
 
         <section className="final-cta">
-          <div className="cta-glow" />
+          <div className="cta-glow" aria-hidden="true" />
           <div className="section-container cta-content">
             <span className="section-eyebrow">
-              <UsersThree size={16} /> KEEP EVERY RELATIONSHIP MOVING
+              <UsersThree size={16} weight="duotone" aria-hidden="true" /> CONTINUITY FOR EVERY
+              HANDOFF
             </span>
             <h2>
               People may change.
               <br />
-              <span className="gradient-text">Your context shouldn't.</span>
+              <span className="gradient-text">Your context shouldn&apos;t.</span>
             </h2>
             <p>
-              Give every new account owner the knowledge to continue
-              where the last conversation ended.
+              Give every new account owner the commitments, settled objections, and cited history to
+              step into the next call with confidence.
             </p>
             <Link to="/app" className="button-primary">
-              Get started with Waada <ArrowRight size={18} />
+              Open Dashboard <ArrowRight size={18} weight="bold" aria-hidden="true" />
             </Link>
           </div>
         </section>
@@ -385,11 +469,15 @@ function Landing() {
       <footer className="landing-footer">
         <div className="footer-inner">
           <Link to="/" className="brand">
-            <span className="brand-icon"><span className="brand-symbol">W</span></span>
-            <span>waada<span className="brand-dot">.</span></span>
+            <span className="brand-icon" aria-hidden="true">
+              <Handshake size={16} weight="duotone" />
+            </span>
+            <span className="brand-wordmark">
+              WAADA<span className="brand-dot">.</span>
+            </span>
           </Link>
-          <p>Waada keeps the thread intact.</p>
-          <span className="footer-copy">© 2026 WAADA. Built for continuity.</span>
+          <p>Every promise remembered, every handoff seamless.</p>
+          <span className="footer-copy">© 2026 WAADA</span>
         </div>
       </footer>
     </div>
